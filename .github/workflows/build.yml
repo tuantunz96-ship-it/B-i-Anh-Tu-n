@@ -16,7 +16,7 @@ jobs:
         run: |
           set -e
           sudo apt-get update
-          sudo apt-get install -y git make perl curl python3 zip xz-utils tar file clang lld libc6-dev
+          sudo apt-get install -y git make perl curl python3 zip xz-utils tar file clang lld llvm libc6-dev
           export THEOS=/opt/theos
           git clone --recursive https://github.com/theos/theos.git "$THEOS"
 
@@ -26,6 +26,10 @@ jobs:
           if command -v ld.lld >/dev/null 2>&1; then
             ln -sf "$(which ld.lld)" "$THEOS/toolchain/linux/iphone/bin/ld.lld"
             ln -sf "$(which ld.lld)" "$THEOS/toolchain/linux/iphone/bin/ld"
+          fi
+          STRIP_BIN=$(command -v llvm-strip || command -v strip || true)
+          if [ -n "$STRIP_BIN" ]; then
+            ln -sf "$STRIP_BIN" "$THEOS/toolchain/linux/iphone/bin/strip"
           fi
 
           mkdir -p "$THEOS/sdks"
@@ -43,7 +47,7 @@ jobs:
         run: |
           set -e
           export THEOS=/opt/theos
-          make package FINALPACKAGE=1
+          make package FINALPACKAGE=1 STRIP=/usr/bin/true
 
       - name: Upload Dylib Artifact
         uses: actions/upload-artifact@v4
