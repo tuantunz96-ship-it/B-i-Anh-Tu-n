@@ -40,11 +40,16 @@ jobs:
           mkdir -p "$THEOS/sdks"
           curl -fSL "https://github.com/theos/sdks/archive/refs/heads/master.zip" -o /tmp/sdks.zip
           unzip -q /tmp/sdks.zip -d /tmp/sdks_extract
-          # Chọn SDK phiên bản cao nhất (sắp xếp giảm dần theo tên)
-          SDK_DIR=$(find /tmp/sdks_extract -maxdepth 4 -name "*.sdk" | sort -r | head -n 1)
+
+          # Tìm các iPhoneOS SDK đời mới (14.x, 15.x, 16.x...) bằng cách sắp xếp theo phiên bản số
+          SDK_DIR=$(find /tmp/sdks_extract -maxdepth 4 -name "iPhoneOS*.sdk" | grep -E "iPhoneOS(1[4-9]|[2-9][0-9])" | sort -V | tail -n 1 || true)
+          if [ -z "$SDK_DIR" ]; then
+            SDK_DIR=$(find /tmp/sdks_extract -maxdepth 4 -name "iPhoneOS*.sdk" ! -name "iPhoneOS9*" | sort -V | tail -n 1 || true)
+          fi
           echo "Selected SDK: $SDK_DIR"
           test -n "$SDK_DIR"
           mv "$SDK_DIR" "$THEOS/sdks/"
+          rm -rf "$THEOS/sdks/iPhoneOS9.3.sdk"
 
       - name: Build Dylib
         run: |
