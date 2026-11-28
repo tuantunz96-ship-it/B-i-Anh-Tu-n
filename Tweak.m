@@ -58,7 +58,7 @@
 
     UILabel *headerTitle = [[UILabel alloc] initWithFrame:CGRectMake(48, 6, cardW - 104, headerH - 12)];
     headerTitle.text = @"TUẤN MOD AOV";
-    headerTitle.font = [UIFont italicSystemFontOfSize:19 weight:UIFontWeightBlack];
+    headerTitle.font = [UIFont systemFontOfSize:19 weight:UIFontWeightBlack];
     headerTitle.textColor = [UIColor colorWithRed:1.0 green:0.84 blue:0.22 alpha:1.0];
     [header addSubview:headerTitle];
 
