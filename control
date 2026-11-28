@@ -1,0 +1,8 @@
+Package: com.tuanmod.popup
+Name: TuanModPopup
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Tuan Mod AOV Popup
+Maintainer: TUAN MOD AOV
+Author: TUAN MOD AOV
+Section: Tweaks
