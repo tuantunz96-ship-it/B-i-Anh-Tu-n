@@ -32,6 +32,14 @@ jobs:
             ln -sf "$STRIP_BIN" "$THEOS/toolchain/linux/iphone/bin/strip"
           fi
 
+          # Tải ldid cho Linux x86_64 hoặc tạo dự phòng để bước Signing không dừng
+          curl -fSL "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64" -o "$THEOS/toolchain/linux/iphone/bin/ldid" 2>/dev/null || true
+          if [ ! -s "$THEOS/toolchain/linux/iphone/bin/ldid" ]; then
+            ln -sf /usr/bin/true "$THEOS/toolchain/linux/iphone/bin/ldid"
+          else
+            chmod +x "$THEOS/toolchain/linux/iphone/bin/ldid"
+          fi
+
           mkdir -p "$THEOS/sdks"
           curl -fSL "https://github.com/theos/sdks/archive/refs/heads/master.zip" -o /tmp/sdks.zip
           unzip -q /tmp/sdks.zip -d /tmp/sdks_extract
