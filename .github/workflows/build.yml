@@ -16,17 +16,26 @@ jobs:
         run: |
           set -e
           sudo apt-get update
-          sudo apt-get install -y git make perl curl python3 zip xz-utils tar lld jq
+          sudo apt-get install -y git make perl curl python3 zip xz-utils tar lld file
           export THEOS=/opt/theos
           git clone --recursive https://github.com/theos/theos.git "$THEOS"
 
           mkdir -p "$THEOS/toolchain"
-          TC_URL=$(curl -sSL "https://api.github.com/repos/theos/toolchain/releases/latest" | jq -r '.assets[].browser_download_url' | grep -iE 'linux.*(arm64|x86_64)?.*\.(tar\.(xz|gz|bz2|zst)|tgz)$' | head -n 1)
-          echo "Toolchain URL: $TC_URL"
-          test -n "$TC_URL"
-          curl -fSL "$TC_URL" -o /tmp/tc.archive
-          file /tmp/tc.archive
-          tar -xf /tmp/tc.archive -C "$THEOS/toolchain"
+          # Clone toolchain chính thức của Theos
+          git clone --depth=1 https://github.com/theos/toolchain.git /tmp/theos-tc
+          # Tìm thư mục chứa clang hoặc giải nén các gói bên trong nếu có
+          find /tmp/theos-tc -maxdepth 4 -name "*.tar.*" -exec tar -xf {} -C "$THEOS/toolchain" \; || true
+          cp -rn /tmp/theos-tc/* "$THEOS/toolchain/" 2>/dev/null || true
+
+          # Đảm bảo nếu clang nằm sâu bên trong thì link hoặc copy về đúng vị trí Theos mong đợi
+          CLANG_BIN=$(find "$THEOS/toolchain" -name "clang" -type f 2>/dev/null | head -n 1 || true)
+          echo "Found clang at: $CLANG_BIN"
+          if [ -n "$CLANG_BIN" ]; then
+            TARGET_DIR="$THEOS/toolchain/linux/iphone/bin"
+            mkdir -p "$TARGET_DIR"
+            CLANG_PARENT=$(dirname "$CLANG_BIN")
+            cp -rn "$CLANG_PARENT"/* "$TARGET_DIR/" 2>/dev/null || true
+          fi
 
           mkdir -p "$THEOS/sdks"
           curl -fSL "https://github.com/theos/sdks/archive/refs/heads/master.zip" -o /tmp/sdks.zip
