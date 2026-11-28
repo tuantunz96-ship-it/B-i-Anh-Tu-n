@@ -14,25 +14,30 @@ jobs:
 
       - name: Setup Theos, Toolchain & iOS SDK
         run: |
+          set -e
           sudo apt-get update
-          sudo apt-get install -y git make perl curl python3 zip xz-utils tar lld
+          sudo apt-get install -y git make perl curl python3 zip xz-utils tar lld jq
           export THEOS=/opt/theos
           git clone --recursive https://github.com/theos/theos.git "$THEOS"
 
           mkdir -p "$THEOS/toolchain"
-          curl -sSL "https://github.com/sbingner/llvm-project/releases/download/v16.0.6-1/linux-ios-arm64e-clang-toolchain.tar.xz" -o /tmp/tc.tar.xz || true
-          if [ -s /tmp/tc.tar.xz ]; then
-            tar -xf /tmp/tc.tar.xz -C "$THEOS/toolchain"
-          fi
+          TC_URL=$(curl -sSL "https://api.github.com/repos/theos/toolchain/releases/latest" | jq -r '.assets[].browser_download_url' | grep -iE 'linux.*(arm64|x86_64)?.*\.(tar\.(xz|gz|bz2|zst)|tgz)$' | head -n 1)
+          echo "Toolchain URL: $TC_URL"
+          test -n "$TC_URL"
+          curl -fSL "$TC_URL" -o /tmp/tc.archive
+          file /tmp/tc.archive
+          tar -xf /tmp/tc.archive -C "$THEOS/toolchain"
 
           mkdir -p "$THEOS/sdks"
-          curl -sSL "https://github.com/theos/sdks/archive/refs/heads/master.zip" -o /tmp/sdks.zip
+          curl -fSL "https://github.com/theos/sdks/archive/refs/heads/master.zip" -o /tmp/sdks.zip
           unzip -q /tmp/sdks.zip -d /tmp/sdks_extract
           SDK_DIR=$(find /tmp/sdks_extract -maxdepth 3 -name "*.sdk" | head -n 1)
+          test -n "$SDK_DIR"
           mv "$SDK_DIR" "$THEOS/sdks/"
 
       - name: Build Dylib
         run: |
+          set -e
           export THEOS=/opt/theos
           make package FINALPACKAGE=1
 
