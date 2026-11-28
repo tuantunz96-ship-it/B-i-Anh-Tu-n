@@ -12,12 +12,19 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Theos & iOS SDK
+      - name: Setup Theos, Toolchain & iOS SDK
         run: |
           sudo apt-get update
-          sudo apt-get install -y git clang lld make perl curl python3 zip
+          sudo apt-get install -y git make perl curl python3 zip xz-utils tar lld
           export THEOS=/opt/theos
           git clone --recursive https://github.com/theos/theos.git "$THEOS"
+
+          mkdir -p "$THEOS/toolchain"
+          curl -sSL "https://github.com/sbingner/llvm-project/releases/download/v16.0.6-1/linux-ios-arm64e-clang-toolchain.tar.xz" -o /tmp/tc.tar.xz || true
+          if [ -s /tmp/tc.tar.xz ]; then
+            tar -xf /tmp/tc.tar.xz -C "$THEOS/toolchain"
+          fi
+
           mkdir -p "$THEOS/sdks"
           curl -sSL "https://github.com/theos/sdks/archive/refs/heads/master.zip" -o /tmp/sdks.zip
           unzip -q /tmp/sdks.zip -d /tmp/sdks_extract
