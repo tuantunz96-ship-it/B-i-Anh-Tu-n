@@ -1,0 +1,36 @@
+name: Build TuanModPopup Dylib
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Theos & iOS SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git clang lld make perl curl python3 zip
+          export THEOS=/opt/theos
+          git clone --recursive https://github.com/theos/theos.git "$THEOS"
+          mkdir -p "$THEOS/sdks"
+          curl -sSL "https://github.com/theos/sdks/archive/refs/heads/master.zip" -o /tmp/sdks.zip
+          unzip -q /tmp/sdks.zip -d /tmp/sdks_extract
+          SDK_DIR=$(find /tmp/sdks_extract -maxdepth 3 -name "*.sdk" | head -n 1)
+          mv "$SDK_DIR" "$THEOS/sdks/"
+
+      - name: Build Dylib
+        run: |
+          export THEOS=/opt/theos
+          make package FINALPACKAGE=1
+
+      - name: Upload Dylib Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TuanModPopup-dylib
+          path: .theos/obj/*.dylib
