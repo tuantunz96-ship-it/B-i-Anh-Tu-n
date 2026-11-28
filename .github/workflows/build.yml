@@ -28,25 +28,39 @@ jobs:
             tar -xf /tmp/tc.tar.xz -C "$THEOS/toolchain"
           fi
 
+          # Tải ld64 / cctools cho Linux x86_64 để liên kết file Mach-O (.dylib)
+          curl -fSL "https://github.com/tpoechtrager/cctools-port/releases/latest/download/cctools-ld64-linux-x86_64.tar.xz" -o /tmp/ld64.tar.xz 2>/dev/null || true
+          if [ -s /tmp/ld64.tar.xz ] && file /tmp/ld64.tar.xz | grep -qiE 'xz|tar|gzip|bzip2|zstd'; then
+            tar -xf /tmp/ld64.tar.xz -C /tmp/ld64_extract
+            LD_BIN=$(find /tmp/ld64_extract -name "*ld*" -type f -executable 2>/dev/null | head -n 1 || true)
+            if [ -n "$LD_BIN" ]; then
+              cp -rn "$(dirname "$LD_BIN")"/* "$THEOS/toolchain/linux/iphone/bin/" 2>/dev/null || true
+            fi
+          fi
+
           CLANG_BIN=$(find "$THEOS/toolchain" -name "clang" -type f 2>/dev/null | head -n 1 || true)
           if [ -z "$CLANG_BIN" ]; then
             ln -sf "$(which clang)" "$THEOS/toolchain/linux/iphone/bin/clang"
             ln -sf "$(which clang++)" "$THEOS/toolchain/linux/iphone/bin/clang++"
-            ln -sf "$(which ld.lld)" "$THEOS/toolchain/linux/iphone/bin/ld"
           elif [ "$CLANG_BIN" != "$THEOS/toolchain/linux/iphone/bin/clang" ]; then
             cp -rn "$(dirname "$CLANG_BIN")"/* "$THEOS/toolchain/linux/iphone/bin/" 2>/dev/null || true
+          fi
+
+          # Đảm bảo có ld64 hoặc ld.lld làm linker thay vì GNU ld.bfd
+          FOUND_LD=$(find "$THEOS/toolchain" -name "ld64*" -o -name "ld.lld*" 2>/dev/null | head -n 1 || true)
+          if [ -n "$FOUND_LD" ]; then
+            ln -sf "$FOUND_LD" "$THEOS/toolchain/linux/iphone/bin/ld"
+          elif command -v ld.lld >/dev/null 2>&1; then
+            ln -sf "$(which ld.lld)" "$THEOS/toolchain/linux/iphone/bin/ld"
           fi
 
           mkdir -p "$THEOS/sdks"
           curl -fSL "https://github.com/theos/sdks/archive/refs/heads/master.zip" -o /tmp/sdks.zip
           unzip -q /tmp/sdks.zip -d /tmp/sdks_extract
-
-          # Tìm các iPhoneOS SDK đời mới (14.x, 15.x, 16.x...) bằng cách sắp xếp theo phiên bản số
           SDK_DIR=$(find /tmp/sdks_extract -maxdepth 4 -name "iPhoneOS*.sdk" | grep -E "iPhoneOS(1[4-9]|[2-9][0-9])" | sort -V | tail -n 1 || true)
           if [ -z "$SDK_DIR" ]; then
             SDK_DIR=$(find /tmp/sdks_extract -maxdepth 4 -name "iPhoneOS*.sdk" ! -name "iPhoneOS9*" | sort -V | tail -n 1 || true)
           fi
-          echo "Selected SDK: $SDK_DIR"
           test -n "$SDK_DIR"
           mv "$SDK_DIR" "$THEOS/sdks/"
           rm -rf "$THEOS/sdks/iPhoneOS9.3.sdk"
