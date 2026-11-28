@@ -21,36 +21,10 @@ jobs:
           git clone --recursive https://github.com/theos/theos.git "$THEOS"
 
           mkdir -p "$THEOS/toolchain/linux/iphone/bin"
-          curl -fSL "https://github.com/theos/toolchain/releases/download/v1.0/toolchain-linux-x86_64.tar.xz" -o /tmp/tc.tar.xz || \
-          curl -fSL "https://github.com/sbingner/llvm-project/releases/download/v16.0.6-1/linux-ios-arm64e-clang-toolchain.tar.xz" -o /tmp/tc.tar.xz || true
-
-          if [ -s /tmp/tc.tar.xz ] && file /tmp/tc.tar.xz | grep -qiE 'xz|tar|gzip|bzip2|zstd'; then
-            tar -xf /tmp/tc.tar.xz -C "$THEOS/toolchain"
-          fi
-
-          # Tải ld64 / cctools cho Linux x86_64 để liên kết file Mach-O (.dylib)
-          curl -fSL "https://github.com/tpoechtrager/cctools-port/releases/latest/download/cctools-ld64-linux-x86_64.tar.xz" -o /tmp/ld64.tar.xz 2>/dev/null || true
-          if [ -s /tmp/ld64.tar.xz ] && file /tmp/ld64.tar.xz | grep -qiE 'xz|tar|gzip|bzip2|zstd'; then
-            tar -xf /tmp/ld64.tar.xz -C /tmp/ld64_extract
-            LD_BIN=$(find /tmp/ld64_extract -name "*ld*" -type f -executable 2>/dev/null | head -n 1 || true)
-            if [ -n "$LD_BIN" ]; then
-              cp -rn "$(dirname "$LD_BIN")"/* "$THEOS/toolchain/linux/iphone/bin/" 2>/dev/null || true
-            fi
-          fi
-
-          CLANG_BIN=$(find "$THEOS/toolchain" -name "clang" -type f 2>/dev/null | head -n 1 || true)
-          if [ -z "$CLANG_BIN" ]; then
-            ln -sf "$(which clang)" "$THEOS/toolchain/linux/iphone/bin/clang"
-            ln -sf "$(which clang++)" "$THEOS/toolchain/linux/iphone/bin/clang++"
-          elif [ "$CLANG_BIN" != "$THEOS/toolchain/linux/iphone/bin/clang" ]; then
-            cp -rn "$(dirname "$CLANG_BIN")"/* "$THEOS/toolchain/linux/iphone/bin/" 2>/dev/null || true
-          fi
-
-          # Đảm bảo có ld64 hoặc ld.lld làm linker thay vì GNU ld.bfd
-          FOUND_LD=$(find "$THEOS/toolchain" -name "ld64*" -o -name "ld.lld*" 2>/dev/null | head -n 1 || true)
-          if [ -n "$FOUND_LD" ]; then
-            ln -sf "$FOUND_LD" "$THEOS/toolchain/linux/iphone/bin/ld"
-          elif command -v ld.lld >/dev/null 2>&1; then
+          ln -sf "$(which clang)" "$THEOS/toolchain/linux/iphone/bin/clang"
+          ln -sf "$(which clang++)" "$THEOS/toolchain/linux/iphone/bin/clang++"
+          if command -v ld.lld >/dev/null 2>&1; then
+            ln -sf "$(which ld.lld)" "$THEOS/toolchain/linux/iphone/bin/ld.lld"
             ln -sf "$(which ld.lld)" "$THEOS/toolchain/linux/iphone/bin/ld"
           fi
 
